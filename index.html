@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>湘教版小学英语学习</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#E0F7FA', // 浅蓝色背景
+            secondary: '#FFFFFF', // 白色卡片
+            accent: '#00ACC1', // 蓝色强调色
+            success: '#4CAF50', // 正确答案颜色
+            error: '#F44336',   // 错误答案颜色
+            neutral: '#F5F5F5',  // 中性色
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            handwriting: ['Comic Sans MS', 'cursive'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-flip {
+        perspective: 1500px;
+        transform-style: preserve-3d;
+      }
+      .card-front, .card-back {
+        backface-visibility: hidden;
+        transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .card-back {
+        transform: rotateY(180deg);
+      }
+      .card-flipped .card-front {
+        transform: rotateY(180deg);
+      }
+      .card-flipped .card-back {
+        transform: rotateY(0deg);
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      .btn-hover {
+        transition: all 0.3s ease;
+      }
+      .btn-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      }
+      .letter-box {
+        width: 1.8rem;
+        height: 1.8rem;
+        margin: 0 0.3rem;
+        border-bottom: 2px solid #333;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+      }
+      .input-hidden {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+    }
+  </style>
+</head>
+<body class="bg-primary min-h-screen font-sans text-gray-800">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white shadow-md sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-3 flex flex-wrap items-center justify-between">
+      <div class="flex items-center">
+        <h1 class="text-xl md:text-2xl font-bold text-accent">
+          <i class="fa fa-book mr-2"></i>湘教版小学英语
+        </h1>
+      </div>
+      
+      <div class="flex items-center mt-2 md:mt-0">
+        <div class="mr-4">
+          <select id="unit-selector" class="bg-neutral border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent">
+            <option value="1">第一单元</option>
+            <option value="2">第二单元</option>
+            <option value="3">第三单元</option>
+            <option value="4">第四单元</option>
+            <option value="5">第五单元</option>
+            <option value="6">第六单元</option>
+            <option value="7">第七单元</option>
+            <option value="8">第八单元</option>
+            <option value="9">第九单元</option>
+            <option value="10">第十单元</option>
+            <option value="11">第十一单元</option>
+            <option value="12">第十二单元</option>
+          </select>
+        </div>
+        
+        <div class="flex bg-gray-100 rounded-lg p-1">
+          <button id="learn-mode-btn" class="px-4 py-1.5 rounded-md bg-accent text-white">学习模式</button>
+          <button id="test-mode-btn" class="px-4 py-1.5 rounded-md text-gray-600">默写模式</button>
+        </div>
+        
+        <button id="mistakes-btn" class="ml-4 text-gray-600 hover:text-accent transition-colors">
+          <i class="fa fa-exclamation-circle mr-1"></i>错题本
+          <span id="mistakes-count" class="bg-error text-white text-xs rounded-full w-5 h-5 inline-flex items-center justify-center ml-1">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  
+  <!-- 主内容区域 -->
+  <main class="container mx-auto px-4 py-8 flex flex-col items-center">
+    <!-- 单元主题显示 -->
+    <div class="w-full max-w-4xl text-center mb-6">
+      <h2 id="unit-theme" class="text-xl md:text-2xl font-semibold text-gray-700">问候与介绍</h2>
+      <p id="word-progress" class="text-gray-500 mt-1">单词 1/8</p>
+    </div>
+    
+    <!-- 学习模式卡片 -->
+    <div id="learn-mode" class="w-full max-w-2xl">
+      <!-- 单词卡片 -->
+      <div id="card-container" class="card-flip w-full aspect-[4/3] cursor-pointer mb-8 relative">
+        <div id="card" class="w-full h-full rounded-2xl shadow-xl overflow-hidden bg-secondary">
+          <!-- 卡片正面 (英文单词) -->
+          <div class="card-front absolute w-full h-full flex flex-col items-center justify-center p-6 md:p-8">
+            <div class="mb-4">
+              <button id="play-word-audio" class="text-accent hover:text-accent/80 transition-colors">
+                <i class="fa fa-volume-up text-2xl md:text-3xl"></i>
+              </button>
+            </div>
+            <h2 id="word" class="text-[clamp(2.5rem,8vw,4rem)] font-bold text-gray-800 text-center mb-2">hello</h2>
+            <p id="phonetic" class="text-accent text-lg md:text-xl mb-1">/həˈləʊ/</p>
+            <p id="word-type" class="text-gray-500 text-lg italic">interjection</p>
+            <p id="definition-front" class="mt-4 text-gray-700 text-center">你好；喂</p>
+          </div>
+          
+          <!-- 卡片背面 (详细内容) -->
+          <div class="card-back absolute w-full h-full p-6 md:p-8 bg-accent/5 overflow-y-auto">
+            <h2 id="word-back" class="text-[clamp(1.8rem,6vw,3rem)] font-bold text-gray-800 text-center mb-2">hello</h2>
+            <p id="phonetic-back" class="text-accent text-center mb-4">/həˈləʊ/</p>
+            
+            <div class="mb-6">
+              <p id="word-type-back" class="text-gray-500 text-lg italic mb-2">interjection | 感叹词</p>
+              <p id="definition-back" class="text-gray-700 text-lg leading-relaxed">你好；喂</p>
+            </div>
+            
+            <div class="border-t border-gray-200 pt-4">
+              <h3 class="font-semibold text-gray-800 mb-3">例句 / Example</h3>
+              <div class="flex items-center mb-2">
+                <button id="play-example-audio" class="text-accent hover:text-accent/80 transition-colors mr-2">
+                  <i class="fa fa-volume-up"></i>
+                </button>
+                <p id="example" class="text-gray-700 italic">"Hello, I'm Tom."</p>
+              </div>
+              <p id="example-chinese" class="text-gray-600 ml-6 mb-4">「你好，我是汤姆。」</p>
+              
+              <div class="ml-6 bg-neutral p-3 rounded-lg">
+                <h4 class="font-medium text-gray-700 mb-2">语法说明 / Grammar</h4>
+                <p id="example-grammar" class="text-gray-600 text-sm">这是一个常用的问候语，用于初次见面或打招呼。在英语中，"hello"和"hi"都可以表示问候，但"hello"更正式一些。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 控制按钮 -->
+      <div class="flex justify-between mt-6">
+        <button id="prev-btn" class="px-6 py-3 bg-white rounded-lg shadow-md text-gray-700 btn-hover disabled:opacity-50 disabled:cursor-not-allowed">
+          <i class="fa fa-arrow-left mr-2"></i>上一个
+        </button>
+        <button id="next-btn" class="px-6 py-3 bg-accent rounded-lg shadow-md text-white btn-hover">
+          下一个<i class="fa fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- 默写模式 -->
+    <div id="test-mode" class="w-full max-w-2xl hidden">
+      <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 mb-8">
+        <h3 class="text-xl font-semibold text-center mb-6">请根据音标写出单词</h3>
+        
+        <div class="text-center mb-8">
+          <p id="test-phonetic" class="text-2xl text-accent font-medium mb-4">/həˈləʊ/</p>
+          <button id="play-test-audio" class="text-accent hover:text-accent/80 transition-colors mb-6">
+            <i class="fa fa-volume-up text-2xl"></i>
+          </button>
+          
+          <div id="letter-boxes" class="my-8">
+            <!-- 字母框会通过JS动态生成 -->
+          </div>
+          
+          <input type="text" id="letter-input" class="input-hidden" maxlength="1">
+          
+          <div class="flex justify-center mt-6">
+            <button id="submit-test" class="px-6 py-2 bg-accent rounded-lg text-white btn-hover mr-3">提交答案</button>
+            <button id="skip-test" class="px-6 py-2 bg-gray-200 rounded-lg text-gray-700 btn-hover">跳过</button>
+          </div>
+          
+          <div id="test-result" class="mt-6 hidden">
+            <p id="result-message" class="text-lg font-medium"></p>
+            <p id="correct-word" class="mt-2 text-gray-600"></p>
+            <button id="next-test" class="mt-4 px-6 py-2 bg-accent rounded-lg text-white btn-hover">下一个</button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="text-center text-gray-600">
+        <p>提示：请输入字母拼写单词，按Enter提交答案</p>
+      </div>
+    </div>
+  </main>
+  
+  <!-- 错题本模态框 -->
+  <div id="mistakes-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+      <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+        <h3 class="text-xl font-bold text-gray-800">我的错题本</h3>
+        <button id="close-mistakes" class="text-gray-500 hover:text-gray-700">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      
+      <div id="mistakes-list" class="p-6 overflow-y-auto flex-grow">
+        <!-- 错题列表将通过JS动态生成 -->
+        <div class="text-center text-gray-500 py-10">
+          <i class="fa fa-check-circle text-4xl text-green-400 mb-3"></i>
+          <p>太棒了！还没有错题哦</p>
+        </div>
+      </div>
+      
+      <div class="p-4 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button id="clear-mistakes" class="px-4 py-2 text-gray-600 hover:text-error transition-colors">
+          <i class="fa fa-trash mr-1"></i>清空错题
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 页脚区域 -->
+  <footer class="bg-white mt-12 py-6 border-t border-gray-200">
+    <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+      <p>湘教版小学英语同步学习系统 | 每天学习10分钟，轻松掌握英语单词</p>
+    </div>
+  </footer>
+
+  <script>
+    // 湘教版小学英语单词数据 - 按单元组织（扩展为12个单元）
+    const vocabularyData = {
+      units: [
+        
+        {
+          unitNumber: 1,
+          theme: "问候与介绍 (Greetings and Introductions)",
+          words: [
+            {
+              word: "hello",
+              phonetic: "/həˈləʊ/",
+              type: "interjection",
+              typeChinese: "感叹词",
+              definition: "你好；喂",
+              example: "Hello, I'm Tom.",
+              exampleChinese: "「你好，我是汤姆。」",
+              exampleGrammar: "这是一个常用的问候语，用于初次见面或打招呼。在英语中，'hello'和'hi'都可以表示问候，但'hello'更正式一些。"
+            },
+            {
+              word: "hi",
+              phonetic: "/haɪ/",
+              type: "interjection",
+              typeChinese: "感叹词",
+              definition: "嗨；你好",
+              example: "Hi, Lucy! How are you?",
+              exampleChinese: "「嗨，露西！你好吗？」",
+              exampleGrammar: "'hi'是一种非正式的问候方式，常用于朋友、同学等熟人之间。"
+            },
+            {
+              word: "goodbye",
+              phonetic: "/ˌɡudˈbaɪ/",
+              type: "interjection",
+              typeChinese: "感叹词",
+              definition: "再见",
+              example: "Goodbye, Mr. Wang.",
+              exampleChinese: "「再见，王老师。」",
+              exampleGrammar: "'goodbye'是标准的告别用语，也可以简化为'bye'，更常用于非正式场合。"
+            },
+            {
+              word: "name",
+              phonetic: "/neɪm/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "名字",
+              example: "What's your name?",
+              exampleChinese: "「你叫什么名字？」",
+              exampleGrammar: "'name'作为名词，表示人或事物的名称。在英语中，询问对方名字用'What's your name?'，回答用'My name is...'。"
+            },
+            {
+              word: "my",
+              phonetic: "/maɪ/",
+              type: "pronoun",
+              typeChinese: "代词",
+              definition: "我的",
+              example: "This is my book.",
+              exampleChinese: "「这是我的书。」",
+              exampleGrammar: "'my'是形容词性物主代词，用于修饰名词，表示所属关系。类似的词还有your（你的）、his（他的）、her（她的）等。"
+            },
+            {
+              word: "I",
+              phonetic: "/aɪ/",
+              type: "pronoun",
+              typeChinese: "代词",
+              definition: "我",
+              example: "I am a student.",
+              exampleChinese: "「我是一名学生。」",
+              exampleGrammar: "'I'是第一人称单数主格代词，在句子中作主语。注意'I'永远要大写，即使在句中也不例外。"
+            },
+            {
+              word: "am",
+              phonetic: "/əm/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "是",
+              example: "I am happy.",
+              exampleChinese: "「我很高兴。」",
+              exampleGrammar: "'am'是be动词的第一人称单数现在时形式，只能与主语'I'搭配使用。"
+            },
+            {
+              word: "you",
+              phonetic: "/juː/",
+              type: "pronoun",
+              typeChinese: "代词",
+              definition: "你；你们",
+              example: "You are my friend.",
+              exampleChinese: "「你是我的朋友。」",
+              exampleGrammar: "'you'既可以表示单数'你'，也可以表示复数'你们'，在句中作主语时，be动词要用'are'。"
+            },
+            {
+              word: "is",
+              phonetic: "/ɪz/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "是",
+              example: "He is a teacher.",
+              exampleChinese: "「他是一名老师。」",
+              exampleGrammar: "'is'是be动词的第三人称单数现在时形式，用于主语是第三人称单数的句子中。"
+            },
+            {
+              word: "are",
+              phonetic: "/ɑː(r)/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "是",
+              example: "They are students.",
+              exampleChinese: "「他们是学生。」",
+              exampleGrammar: "'are'是be动词的第二人称单复数和第一、三人称复数现在时形式。"
+            }
+          ]
+        },
+        {
+          unitNumber: 2,
+          theme: "数字与颜色 (Numbers and Colors)",
+          words: [
+            {
+              word: "one",
+              phonetic: "/wʌn/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "一",
+              example: "I have one apple.",
+              exampleChinese: "「我有一个苹果。」",
+              exampleGrammar: "'one'是基数词，表示数量1。在英语中，基数词用于表示数量，序数词用于表示顺序。"
+            },
+            {
+              word: "two",
+              phonetic: "/tuː/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "二",
+              example: "There are two books on the desk.",
+              exampleChinese: "「桌子上有两本书。」",
+              exampleGrammar: "'two'是基数词，表示数量2。注意'two'的发音与'too'（也）相同，但含义不同。"
+            },
+            {
+              word: "three",
+              phonetic: "/θriː/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "三",
+              example: "I have three pencils.",
+              exampleChinese: "「我有三支铅笔。」",
+              exampleGrammar: "'three'是基数词，表示数量3。它的序数词形式是'third'（第三）。"
+            },
+            {
+              word: "four",
+              phonetic: "/fɔː(r)/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "四",
+              example: "There are four seasons in a year.",
+              exampleChinese: "「一年有四个季节。」",
+              exampleGrammar: "'four'是基数词，表示数量4。注意'four'的发音与'for'（为了）相同，但含义不同。"
+            },
+            {
+              word: "five",
+              phonetic: "/faɪv/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "五",
+              example: "I have five fingers on one hand.",
+              exampleChinese: "「我的一只手上有五个手指。」",
+              exampleGrammar: "'five'是基数词，表示数量5。它的序数词形式是'fifth'（第五）。"
+            },
+            {
+              word: "six",
+              phonetic: "/sɪks/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "六",
+              example: "There are six days in a week except Sunday.",
+              exampleChinese: "「除了周日，一周有六天。」",
+              exampleGrammar: "'six'是基数词，表示数量6。它的序数词形式是'sixth'（第六）。"
+            },
+            {
+              word: "seven",
+              phonetic: "/ˈsevn/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "七",
+              example: "There are seven days in a week.",
+              exampleChinese: "「一周有七天。」",
+              exampleGrammar: "'seven'是基数词，表示数量7。它的序数词形式是'seventh'（第七）。"
+            },
+            {
+              word: "eight",
+              phonetic: "/eɪt/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "八",
+              example: "I am eight years old.",
+              exampleChinese: "「我八岁了。」",
+              exampleGrammar: "'eight'是基数词，表示数量8。注意在元音音素前，'eight'前用'an'而不是'a'。"
+            },
+            {
+              word: "nine",
+              phonetic: "/naɪn/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "九",
+              example: "I get up at nine o'clock on weekends.",
+              exampleChinese: "「我周末九点起床。」",
+              exampleGrammar: "'nine'是基数词，表示数量9。它的序数词形式是'ninth'（第九）。"
+            },
+            {
+              word: "ten",
+              phonetic: "/ten/",
+              type: "num.",
+              typeChinese: "数词",
+              definition: "十",
+              example: "I have ten little fingers.",
+              exampleChinese: "「我有十个小手指。」",
+              exampleGrammar: "'ten'是基数词，表示数量10。它的序数词形式是'tenth'（第十）。"
+            },
+            {
+              word: "red",
+              phonetic: "/red/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "红色的",
+              example: "The sun is red.",
+              exampleChinese: "「太阳是红色的。」",
+              exampleGrammar: "'red'作为形容词，用来描述事物的颜色，通常放在名词前面作定语。"
+            },
+            {
+              word: "blue",
+              phonetic: "/bluː/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "蓝色的",
+              example: "The sky is blue.",
+              exampleChinese: "「天空是蓝色的。」",
+              exampleGrammar: "'blue'除了表示颜色外，还可以表示'忧郁的'，如'He looks blue today.'（他今天看起来很忧郁。）"
+            },
+            {
+              word: "yellow",
+              phonetic: "/ˈjeləʊ/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "黄色的",
+              example: "The banana is yellow.",
+              exampleChinese: "「香蕉是黄色的。」",
+              exampleGrammar: "'yellow'既可以作形容词，也可以作名词表示'黄色'。"
+            },
+            {
+              word: "green",
+              phonetic: "/ɡriːn/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "绿色的",
+              example: "The grass is green.",
+              exampleChinese: "「草是绿色的。」",
+              exampleGrammar: "'green'除了表示颜色外，还可以表示'环保的'或'未成熟的'。"
+            },
+            {
+              word: "white",
+              phonetic: "/waɪt/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "白色的",
+              example: "Snow is white.",
+              exampleChinese: "「雪是白色的。」",
+              exampleGrammar: "'white'既可以作形容词，也可以作名词表示'白色'或'白人'。"
+            },
+            {
+              word: "black",
+              phonetic: "/blæk/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "黑色的",
+              example: "My cat is black.",
+              exampleChinese: "「我的猫是黑色的。」",
+              exampleGrammar: "'black'既可以作形容词，也可以作名词表示'黑色'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 3,
+          theme: "学校与文具 (School and Stationery)",
+          words: [
+            {
+              word: "book",
+              phonetic: "/bʊk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "书",
+              example: "This is my English book.",
+              exampleChinese: "「这是我的英语书。」",
+              exampleGrammar: "'book'是可数名词，复数形式是'books'。"
+            },
+            {
+              word: "pen",
+              phonetic: "/pen/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "钢笔",
+              example: "I have a new pen.",
+              exampleChinese: "「我有一支新钢笔。」",
+              exampleGrammar: "'pen'是可数名词，通常用于书写。"
+            },
+            {
+              word: "pencil",
+              phonetic: "/ˈpensl/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "铅笔",
+              example: "I write with a pencil.",
+              exampleChinese: "「我用铅笔写字。」",
+              exampleGrammar: "'pencil'是可数名词，复数形式是'pencils'。"
+            },
+            {
+              word: "ruler",
+              phonetic: "/ˈruːlə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "尺子",
+              example: "I need a ruler to draw a line.",
+              exampleChinese: "「我需要一把尺子来画直线。」",
+              exampleGrammar: "'ruler'是可数名词，复数形式是'rulers'。"
+            },
+            {
+              word: "school",
+              phonetic: "/skuːl/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "学校",
+              example: "I go to school every day.",
+              exampleChinese: "「我每天都去上学。」",
+              exampleGrammar: "'school'作为不可数名词时，表示'上学'；作为可数名词时，表示'学校'这个建筑物。"
+            },
+            {
+              word: "classroom",
+              phonetic: "/ˈklɑːsruːm/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "教室",
+              example: "We study in the classroom.",
+              exampleChinese: "「我们在教室里学习。」",
+              exampleGrammar: "'classroom'是可数名词，复数形式是'classrooms'。"
+            },
+            {
+              word: "teacher",
+              phonetic: "/ˈtiːtʃə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "老师",
+              example: "Our English teacher is very kind.",
+              exampleChinese: "「我们的英语老师非常和蔼。」",
+              exampleGrammar: "'teacher'是可数名词，复数形式是'teachers'。"
+            },
+            {
+              word: "student",
+              phonetic: "/ˈstjuːdnt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "学生",
+              example: "I am a good student.",
+              exampleChinese: "「我是一个好学生。」",
+              exampleGrammar: "'student'是可数名词，复数形式是'students'。"
+            },
+            {
+              word: "bag",
+              phonetic: "/bæɡ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "书包",
+              example: "I carry my books in my bag.",
+              exampleChinese: "「我把书放在书包里带着。」",
+              exampleGrammar: "'bag'是可数名词，复数形式是'bags'，可泛指各种袋子。"
+            },
+            {
+              word: "desk",
+              phonetic: "/desk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "书桌",
+              example: "My book is on the desk.",
+              exampleChinese: "「我的书在书桌上。」",
+              exampleGrammar: "'desk'指学生用的书桌，复数形式是'desks'。"
+            },
+            {
+              word: "chair",
+              phonetic: "/tʃeə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "椅子",
+              example: "Please sit on the chair.",
+              exampleChinese: "「请坐在椅子上。」",
+              exampleGrammar: "'chair'是可数名词，复数形式是'chairs'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 4,
+          theme: "动物 (Animals)",
+          words: [
+            {
+              word: "cat",
+              phonetic: "/kæt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "猫",
+              example: "I have a black cat.",
+              exampleChinese: "「我有一只黑猫。」",
+              exampleGrammar: "'cat'的复数形式是'cats'，指家猫。"
+            },
+            {
+              word: "dog",
+              phonetic: "/dɒɡ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "狗",
+              example: "The dog is my friend.",
+              exampleChinese: "「狗是我的朋友。」",
+              exampleGrammar: "'dog'的复数形式是'dogs'，指家犬。"
+            },
+            {
+              word: "bird",
+              phonetic: "/bɜːd/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "鸟",
+              example: "The bird can sing.",
+              exampleChinese: "「这只鸟会唱歌。」",
+              exampleGrammar: "'bird'是可数名词，复数形式是'birds'。"
+            },
+            {
+              word: "fish",
+              phonetic: "/fɪʃ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "鱼",
+              example: "I see a fish in the river.",
+              exampleChinese: "「我看到河里有一条鱼。」",
+              exampleGrammar: "'fish'表示鱼的数量时，单复数同形；表示鱼的种类时，复数是'fishes'。"
+            },
+            {
+              word: "rabbit",
+              phonetic: "/ˈræbɪt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "兔子",
+              example: "The rabbit has long ears.",
+              exampleChinese: "「兔子有长长的耳朵。」",
+              exampleGrammar: "'rabbit'是可数名词，复数形式是'rabbits'。"
+            },
+            {
+              word: "duck",
+              phonetic: "/dʌk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "鸭子",
+              example: "The duck can swim.",
+              exampleChinese: "「鸭子会游泳。」",
+              exampleGrammar: "'duck'是可数名词，复数形式是'ducks'。"
+            },
+            {
+              word: "pig",
+              phonetic: "/pɪɡ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "猪",
+              example: "The pig is fat.",
+              exampleChinese: "「这头猪很胖。」",
+              exampleGrammar: "'pig'是可数名词，复数形式是'pigs'。"
+            },
+            {
+              word: "tiger",
+              phonetic: "/ˈtaɪɡə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "老虎",
+              example: "The tiger is a big cat.",
+              exampleChinese: "「老虎是一种大型猫科动物。」",
+              exampleGrammar: "'tiger'是可数名词，复数形式是'tigers'。"
+            },
+            {
+              word: "elephant",
+              phonetic: "/ˈelɪfənt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "大象",
+              example: "The elephant has a long nose.",
+              exampleChinese: "「大象有长长的鼻子。」",
+              exampleGrammar: "'elephant'是以元音音素开头的可数名词，所以单数形式前用'an'。"
+            },
+            {
+              word: "monkey",
+              phonetic: "/ˈmʌŋki/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "猴子",
+              example: "The monkey likes bananas.",
+              exampleChinese: "「猴子喜欢香蕉。」",
+              exampleGrammar: "'monkey'是可数名词，复数形式是'monkeys'。"
+            },
+            {
+              word: "zoo",
+              phonetic: "/zuː/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "动物园",
+              example: "We can see many animals in the zoo.",
+              exampleChinese: "「我们在动物园里能看到很多动物。」",
+              exampleGrammar: "'zoo'是可数名词，复数形式是'zoos'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 5,
+          theme: "食物 (Food)",
+          words: [
+            {
+              word: "apple",
+              phonetic: "/ˈæpl/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "苹果",
+              example: "An apple a day keeps the doctor away.",
+              exampleChinese: "「一天一个苹果，医生远离我。」",
+              exampleGrammar: "'apple'是以元音音素开头的可数名词，所以单数形式前用'an'而不是'a'。"
+            },
+            {
+              word: "banana",
+              phonetic: "/bəˈnɑːnə/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "香蕉",
+              example: "I like eating bananas.",
+              exampleChinese: "「我喜欢吃香蕉。」",
+              exampleGrammar: "'banana'的复数形式是在词尾加's'，变成'bananas'。"
+            },
+            {
+              word: "orange",
+              phonetic: "/ˈɒrɪndʒ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "桔子；橙子",
+              example: "I have an orange.",
+              exampleChinese: "「我有一个桔子。」",
+              exampleGrammar: "'orange'既可以表示水果，也可以表示颜色'橙色'。作为水果时是可数名词。"
+            },
+            {
+              word: "pear",
+              phonetic: "/peə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "梨",
+              example: "The pear is sweet.",
+              exampleChinese: "「这个梨很甜。」",
+              exampleGrammar: "'pear'是可数名词，复数形式是'pears'。"
+            },
+            {
+              word: "watermelon",
+              phonetic: "/ˈwɔːtəmelən/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "西瓜",
+              example: "I like watermelon in summer.",
+              exampleChinese: "「夏天我喜欢吃西瓜。」",
+              exampleGrammar: "'watermelon'是可数名词，复数形式是'watermelons'。"
+            },
+            {
+              word: "rice",
+              phonetic: "/raɪs/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "米饭",
+              example: "I eat rice for lunch.",
+              exampleChinese: "「我午饭吃米饭。」",
+              exampleGrammar: "'rice'是不可数名词，没有复数形式，表示数量时需要用量词，如'a bowl of rice'（一碗米饭）。"
+            },
+            {
+              word: "noodle",
+              phonetic: "/ˈnuːdl/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "面条",
+              example: "I like to eat noodles.",
+              exampleChinese: "「我喜欢吃面条。」",
+              exampleGrammar: "'noodle'通常用复数形式'noodles'。"
+            },
+            {
+              word: "bread",
+              phonetic: "/bred/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "面包",
+              example: "I have bread for breakfast.",
+              exampleChinese: "「我早餐吃面包。」",
+              exampleGrammar: "'bread'是不可数名词，没有复数形式，表示数量时需要用量词，如'a piece of bread'（一片面包）。"
+            },
+            {
+              word: "milk",
+              phonetic: "/mɪlk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "牛奶",
+              example: "Drinking milk is good for you.",
+              exampleChinese: "「喝牛奶对你有好处。」",
+              exampleGrammar: "'milk'是不可数名词，没有复数形式，表示数量时需要用量词，如'a glass of milk'（一杯牛奶）。"
+            },
+            {
+              word: "egg",
+              phonetic: "/eɡ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "鸡蛋",
+              example: "I eat an egg every morning.",
+              exampleChinese: "「我每天早上吃一个鸡蛋。」",
+              exampleGrammar: "'egg'是以元音音素开头的可数名词，所以单数形式前用'an'。"
+            },
+            {
+              word: "cake",
+              phonetic: "/keɪk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "蛋糕",
+              example: "We eat cake on birthdays.",
+              exampleChinese: "「我们在生日时吃蛋糕。」",
+              exampleGrammar: "'cake'既可以作可数名词，也可以作不可数名词，具体取决于上下文。"
+            }
+          ]
+        },
+        {
+          unitNumber: 6,
+          theme: "家庭成员 (Family Members)",
+          words: [
+            {
+              word: "father",
+              phonetic: "/ˈfɑːðə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "父亲",
+              example: "My father is a doctor.",
+              exampleChinese: "「我的爸爸是一名医生。」",
+              exampleGrammar: "'father'是正式用语，口语中常用'dad'或'daddy'。"
+            },
+            {
+              word: "mother",
+              phonetic: "/ˈmʌðə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "母亲",
+              example: "My mother can cook well.",
+              exampleChinese: "「我的妈妈很会做饭。」",
+              exampleGrammar: "'mother'是正式用语，口语中常用'mum'或'mommy'。"
+            },
+            {
+              word: "brother",
+              phonetic: "/ˈbrʌðə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "兄弟",
+              example: "I have a little brother.",
+              exampleChinese: "「我有一个小弟弟。」",
+              exampleGrammar: "'brother'指兄弟，对应的姐妹是'sister'。"
+            },
+            {
+              word: "sister",
+              phonetic: "/ˈsɪstə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "姐妹",
+              example: "My sister is ten years old.",
+              exampleChinese: "「我的妹妹十岁了。」",
+              exampleGrammar: "'sister'指姐妹，对应的兄弟是'brother'。"
+            },
+            {
+              word: "grandfather",
+              phonetic: "/ˈɡrænfɑːðə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "祖父；外祖父",
+              example: "My grandfather likes reading newspapers.",
+              exampleChinese: "「我的爷爷喜欢看报纸。」",
+              exampleGrammar: "'grandfather'是正式用语，口语中常用'grandpa'。"
+            },
+            {
+              word: "grandmother",
+              phonetic: "/ˈɡrænmʌðə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "祖母；外祖母",
+              example: "My grandmother tells me stories.",
+              exampleChinese: "「我的奶奶给我讲故事。」",
+              exampleGrammar: "'grandmother'是正式用语，口语中常用'grandma'。"
+            },
+            {
+              word: "family",
+              phonetic: "/ˈfæməli/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "家庭",
+              example: "I love my family.",
+              exampleChinese: "「我爱我的家人。」",
+              exampleGrammar: "'family'作为整体时，谓语动词用单数；指家庭成员时，谓语动词用复数。"
+            },
+            {
+              word: "parent",
+              phonetic: "/ˈpeərənt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "父亲；母亲",
+              example: "My parents are teachers.",
+              exampleChinese: "「我的父母是老师。」",
+              exampleGrammar: "'parent'指父母中的一方，复数形式'parents'指父母双方。"
+            },
+            {
+              word: "uncle",
+              phonetic: "/ˈʌŋkl/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "叔叔；舅舅；姑父；姨父",
+              example: "My uncle lives in Beijing.",
+              exampleChinese: "「我的叔叔住在北京。」",
+              exampleGrammar: "'uncle'对应女性亲属是'aunt'（阿姨、姑姑等）。"
+            },
+            {
+              word: "aunt",
+              phonetic: "/ɑːnt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "阿姨；姑姑；婶婶；姨母",
+              example: "My aunt is very kind.",
+              exampleChinese: "「我的阿姨很和蔼。」",
+              exampleGrammar: "'aunt'对应男性亲属是'uncle'（叔叔、舅舅等）。"
+            },
+            {
+              word: "cousin",
+              phonetic: "/ˈkʌzn/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "堂兄弟姐妹；表兄弟姐妹",
+              example: "My cousin and I go to the same school.",
+              exampleChinese: "「我和我的表姐/表哥在同一所学校上学。」",
+              exampleGrammar: "'cousin'不分性别，既可以指男性也可以指女性。"
+            }
+          ]
+        },
+        {
+          unitNumber: 7,
+          theme: "身体部位 (Body Parts)",
+          words: [
+            {
+              word: "head",
+              phonetic: "/hed/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "头",
+              example: "I have a big head.",
+              exampleChinese: "「我有一个大大的头。」",
+              exampleGrammar: "'head'还可以表示'首领'的意思，如'head teacher'（校长）。"
+            },
+            {
+              word: "face",
+              phonetic: "/feɪs/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "脸",
+              example: "She has a round face.",
+              exampleChinese: "「她有一张圆圆的脸。」",
+              exampleGrammar: "'face'还可以作为动词，表示'面对'，如'face the problem'（面对问题）。"
+            },
+            {
+              word: "eye",
+              phonetic: "/aɪ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "眼睛",
+              example: "I have two eyes.",
+              exampleChinese: "「我有两只眼睛。」",
+              exampleGrammar: "'eye'的复数形式是'eyes'，是以元音音素开头的单词，前面用'an'。"
+            },
+            {
+              word: "ear",
+              phonetic: "/ɪə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "耳朵",
+              example: "I can hear with my ears.",
+              exampleChinese: "「我能用耳朵听。」",
+              exampleGrammar: "'ear'的复数形式是'ears'，常用来构成短语'ear to ear'（咧着嘴）。"
+            },
+            {
+              word: "nose",
+              phonetic: "/nəʊz/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "鼻子",
+              example: "I can smell with my nose.",
+              exampleChinese: "「我能用鼻子闻气味。」",
+              exampleGrammar: "'nose'的复数形式是'noses'，注意发音以/z/结尾。"
+            },
+            {
+              word: "mouth",
+              phonetic: "/maʊθ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "嘴",
+              example: "I eat with my mouth.",
+              exampleChinese: "「我用嘴吃东西。」",
+              exampleGrammar: "'mouth'的复数形式是'mouths'，发音为/maʊðz/。"
+            },
+            {
+              word: "tooth",
+              phonetic: "/tuːθ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "牙齿",
+              example: "I brush my teeth every day.",
+              exampleChinese: "「我每天刷牙。」",
+              exampleGrammar: "'tooth'的复数形式是不规则变化'teeth'。"
+            },
+            {
+              word: "hand",
+              phonetic: "/hænd/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "手",
+              example: "I write with my hand.",
+              exampleChinese: "「我用手写字。」",
+              exampleGrammar: "'hand'的复数形式是'hands'，常构成短语'hand in hand'（手拉手）。"
+            },
+            {
+              word: "arm",
+              phonetic: "/ɑːm/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "胳膊",
+              example: "He has strong arms.",
+              exampleChinese: "「他有强壮的胳膊。」",
+              exampleGrammar: "'arm'的复数形式是'arms'，也可表示'武器'的意思。"
+            },
+            {
+              word: "leg",
+              phonetic: "/leɡ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "腿",
+              example: "I have two legs.",
+              exampleChinese: "「我有两条腿。」",
+              exampleGrammar: "'leg'的复数形式是'legs'，常构成短语'break a leg'（祝你好运）。"
+            },
+            {
+              word: "foot",
+              phonetic: "/fʊt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "脚",
+              example: "I walk with my feet.",
+              exampleChinese: "「我用脚走路。」",
+              exampleGrammar: "'foot'的复数形式是不规则变化'feet'。"
+            },
+            {
+              word: "body",
+              phonetic: "/ˈbɒdi/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "身体",
+              example: "We should exercise our body.",
+              exampleChinese: "「我们应该锻炼身体。」",
+              exampleGrammar: "'body'的复数形式是'bodies'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 8,
+          theme: "交通工具 (Transportation)",
+          words: [
+            {
+              word: "car",
+              phonetic: "/kɑː(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "小汽车",
+              example: "My father drives a car to work.",
+              exampleChinese: "「我爸爸开小汽车去上班。」",
+              exampleGrammar: "'car'的复数形式是'cars'，相关短语有'by car'（乘小汽车）。"
+            },
+            {
+              word: "bus",
+              phonetic: "/bʌs/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "公共汽车",
+              example: "I go to school by bus.",
+              exampleChinese: "「我乘公共汽车去上学。」",
+              exampleGrammar: "'bus'的复数形式是'buses'，注意词尾加'es'。"
+            },
+            {
+              word: "bike",
+              phonetic: "/baɪk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "自行车",
+              example: "I ride my bike to the park.",
+              exampleChinese: "「我骑自行车去公园。」",
+              exampleGrammar: "'bike'是'bicycle'的缩写形式，相关短语有'by bike'（骑自行车）。"
+            },
+            {
+              word: "train",
+              phonetic: "/treɪn/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "火车",
+              example: "We go to Beijing by train.",
+              exampleChinese: "「我们乘火车去北京。」",
+              exampleGrammar: "'train'也可作动词，表示'训练'的意思。"
+            },
+            {
+              word: "plane",
+              phonetic: "/pleɪn/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "飞机",
+              example: "The plane is fast.",
+              exampleChinese: "「飞机很快。」",
+              exampleGrammar: "'plane'是'airplane'的缩写形式，相关短语有'by plane'（乘飞机）。"
+            },
+            {
+              word: "ship",
+              phonetic: "/ʃɪp/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "轮船",
+              example: "We can go to the island by ship.",
+              exampleChinese: "「我们可以乘轮船去那个岛。」",
+              exampleGrammar: "'ship'也可指'飞船'，如'spaceship'（宇宙飞船）。"
+            },
+            {
+              word: "taxi",
+              phonetic: "/ˈtæksi/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "出租车",
+              example: "We take a taxi to the airport.",
+              exampleChinese: "「我们乘出租车去机场。」",
+              exampleGrammar: "'taxi'的复数形式是'taxis'，也可写作'taxies'。"
+            },
+            {
+              word: "subway",
+              phonetic: "/ˈsʌbweɪ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "地铁",
+              example: "Taking the subway is convenient.",
+              exampleChinese: "「乘地铁很方便。」",
+              exampleGrammar: "在英国英语中，地铁常用'underground'或'tube'来表示。"
+            },
+            {
+              word: "ride",
+              phonetic: "/raɪd/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "骑；乘",
+              example: "I ride a bike to school.",
+              exampleChinese: "「我骑自行车去上学。」",
+              exampleGrammar: "'ride'的过去式是'rode'，过去分词是'ridden'。"
+            },
+            {
+              word: "drive",
+              phonetic: "/draɪv/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "驾驶",
+              example: "My father can drive a car.",
+              exampleChinese: "「我爸爸会开小汽车。」",
+              exampleGrammar: "'drive'的过去式是'drove'，过去分词是'driven'。"
+            },
+            {
+              word: "go",
+              phonetic: "/ɡəʊ/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "去",
+              example: "We go to Shanghai by train.",
+              exampleChinese: "「我们乘火车去上海。」",
+              exampleGrammar: "'go'是不规则动词，过去式是'went'，过去分词是'gone'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 9,
+          theme: "天气与季节 (Weather and Seasons)",
+          words: [
+            {
+              word: "sunny",
+              phonetic: "/ˈsʌni/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "晴朗的",
+              example: "Today is a sunny day.",
+              exampleChinese: "「今天是晴天。」",
+              exampleGrammar: "'sunny'由名词'sun'（太阳）加后缀'y'构成形容词。"
+            },
+            {
+              word: "rainy",
+              phonetic: "/ˈreɪni/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "下雨的",
+              example: "It is rainy today.",
+              exampleChinese: "「今天下雨了。」",
+              exampleGrammar: "'rainy'由名词'rain'（雨）加后缀'y'构成形容词。"
+            },
+            {
+              word: "cloudy",
+              phonetic: "/ˈ klaʊdi/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "多云的",
+              example: "Tomorrow will be cloudy.",
+              exampleChinese: "「明天是多云天气。」",
+              exampleGrammar: "'cloudy'由名词'cloud'（云）加后缀'y'构成形容词。"
+            },
+            {
+              word: "windy",
+              phonetic: "/ˈwɪndi/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "有风的",
+              example: "It's windy today. Don't go out.",
+              exampleChinese: "「今天有风，别出去了。」",
+              exampleGrammar: "'windy'由名词'wind'（风）加后缀'y'构成形容词。"
+            },
+            {
+              word: "snowy",
+              phonetic: "/ˈsnəʊi/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "下雪的",
+              example: "We can make a snowman on snowy days.",
+              exampleChinese: "「下雪天我们可以堆雪人。」",
+              exampleGrammar: "'snowy'由名词'snow'（雪）加后缀'y'构成形容词。"
+            },
+            {
+              word: "hot",
+              phonetic: "/hɒt/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "热的",
+              example: "Summer is hot.",
+              exampleChinese: "「夏天很热。」",
+              exampleGrammar: "'hot'的比较级是'hotter'，最高级是' hottest'。"
+            },
+            {
+              word: "cold",
+              phonetic: "/kəʊld/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "冷的",
+              example: "Winter is cold.",
+              exampleChinese: "「冬天很冷。」",
+              exampleGrammar: "'cold'的比较级是'colder'，最高级是'coldest'。"
+            },
+            {
+              word: "warm",
+              phonetic: "/wɔːm/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "温暖的",
+              example: "Spring is warm.",
+              exampleChinese: "「春天很温暖。」",
+              exampleGrammar: "'warm'的比较级是'warmer'，最高级是'warmest'。"
+            },
+            {
+              word: "cool",
+              phonetic: "/kuːl/",
+              type: "adj.",
+              typeChinese: "形容词",
+              definition: "凉爽的",
+              example: "Autumn is cool.",
+              exampleChinese: "「秋天很凉爽。」",
+              exampleGrammar: "'cool'的比较级是'cooler'，最高级是'coolest'。"
+            },
+            {
+              word: "spring",
+              phonetic: "/sprɪŋ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "春天",
+              example: "Flowers bloom in spring.",
+              exampleChinese: "「春天花儿开放。」",
+              exampleGrammar: "'spring'首字母小写时表示季节，大写时可表示人名'斯普林'。"
+            },
+            {
+              word: "summer",
+              phonetic: "/ˈsʌmə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "夏天",
+              example: "I like swimming in summer.",
+              exampleChinese: "「我喜欢在夏天游泳。」",
+              exampleGrammar: "'summer'表示季节时，前面通常不加定冠词'the'。"
+            },
+            {
+              word: "autumn",
+              phonetic: "/ˈɔːtəm/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "秋天",
+              example: "Leaves fall in autumn.",
+              exampleChinese: "「秋天树叶落下。」",
+              exampleGrammar: "美国英语中常用'fall'来表示'秋天'。"
+            },
+            {
+              word: "winter",
+              phonetic: "/ˈwɪntə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "冬天",
+              example: "We can ski in winter.",
+              exampleChinese: "「冬天我们可以滑雪。」",
+              exampleGrammar: "'winter'表示季节时，前面通常不加定冠词'the'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 10,
+          theme: "动作与行为 (Actions and Behaviors)",
+          words: [
+            {
+              word: "run",
+              phonetic: "/rʌn/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "跑",
+              example: "I can run fast.",
+              exampleChinese: "「我能跑得很快。」",
+              exampleGrammar: "'run'的过去式是'ran'，过去分词是'run'，现在分词是'running'。"
+            },
+            {
+              word: "jump",
+              phonetic: "/dʒʌmp/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "跳",
+              example: "The rabbit can jump high.",
+              exampleChinese: "「兔子能跳得很高。」",
+              exampleGrammar: "'jump'既可以作动词，也可以作名词，如'long jump'（跳远）。"
+            },
+            {
+              word: "walk",
+              phonetic: "/wɔːk/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "走；步行",
+              example: "I walk to school every day.",
+              exampleChinese: "「我每天步行去上学。」",
+              exampleGrammar: "'walk'既可以作动词，也可以作名词，如'go for a walk'（去散步）。"
+            },
+            {
+              word: "eat",
+              phonetic: "/iːt/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "吃",
+              example: "We eat three meals a day.",
+              exampleChinese: "「我们一天吃三顿饭。」",
+              exampleGrammar: "'eat'是不规则动词，过去式是'ate'，过去分词是'eaten'。"
+            },
+            {
+              word: "drink",
+              phonetic: "/drɪŋk/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "喝",
+              example: "We should drink more water.",
+              exampleChinese: "「我们应该多喝水。」",
+              exampleGrammar: "'drink'的过去式是'drank'，过去分词是'drunk'。"
+            },
+            {
+              word: "sleep",
+              phonetic: "/sliːp/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "睡觉",
+              example: "We sleep at night.",
+              exampleChinese: "「我们晚上睡觉。」",
+              exampleGrammar: "'sleep'的过去式是'slept'，过去分词也是'slept'。"
+            },
+            {
+              word: "read",
+              phonetic: "/riːd/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "读；看",
+              example: "I like reading books.",
+              exampleChinese: "「我喜欢看书。」",
+              exampleGrammar: "'read'作动词时，现在式和过去式拼写相同，但发音不同：现在式/riːd/，过去式/red/。"
+            },
+            {
+              word: "write",
+              phonetic: "/raɪt/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "写",
+              example: "I write a letter to my friend.",
+              exampleChinese: "「我给我的朋友写了一封信。」",
+              exampleGrammar: "'write'的过去式是'wrote'，过去分词是'written'。"
+            },
+            {
+              word: "sing",
+              phonetic: "/sɪŋ/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "唱",
+              example: "She can sing well.",
+              exampleChinese: "「她很会唱歌。」",
+              exampleGrammar: "'sing'的过去式是'sang'，过去分词是'sung'。"
+            },
+            {
+              word: "dance",
+              phonetic: "/dɑːns/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "跳舞",
+              example: "We dance at the party.",
+              exampleChinese: "「我们在派对上跳舞。」",
+              exampleGrammar: "'dance'既可以作动词，也可以作名词，表示'舞蹈'。"
+            },
+            {
+              word: "play",
+              phonetic: "/pleɪ/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "玩；打（球）",
+              example: "We play football after school.",
+              exampleChinese: "「我们放学后踢足球。」",
+              exampleGrammar: "'play'后接球类运动时不加定冠词'the'，接乐器时要加'the'。"
+            },
+            {
+              word: "swim",
+              phonetic: "/swɪm/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "游泳",
+              example: "I can swim in the river.",
+              exampleChinese: "「我能在河里游泳。」",
+              exampleGrammar: "'swim'的过去式是'swam'，过去分词是'swum'，现在分词是'swimming'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 11,
+          theme: "时间与日期 (Time and Date)",
+          words: [
+            {
+              word: "time",
+              phonetic: "/taɪm/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "时间",
+              example: "What time is it?",
+              exampleChinese: "「现在几点了？」",
+              exampleGrammar: "'time'表示时间时是不可数名词，表示次数时是可数名词。"
+            },
+            {
+              word: "clock",
+              phonetic: "/klɒk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "时钟",
+              example: "There is a clock on the wall.",
+              exampleChinese: "「墙上有一个时钟。」",
+              exampleGrammar: "'clock'的复数形式是'clocks'，注意发音以/k/结尾。"
+            },
+            {
+              word: "o'clock",
+              phonetic: "/əˈklɒk/",
+              type: "adv.",
+              typeChinese: "副词",
+              definition: "……点钟",
+              example: "It is nine o'clock.",
+              exampleChinese: "「现在是九点钟。」",
+              exampleGrammar: "'o'clock'只用于整点时间，通常放在数字后面。"
+            },
+            {
+              word: "morning",
+              phonetic: "/ˈmɔːnɪŋ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "早上",
+              example: "I get up in the morning.",
+              exampleChinese: "「我早上起床。」",
+              exampleGrammar: "常用短语有'good morning'（早上好），'in the morning'（在早上）。"
+            },
+            {
+              word: "afternoon",
+              phonetic: "/ˌɑːftəˈnuːn/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "下午",
+              example: "We have classes in the afternoon.",
+              exampleChinese: "「我们下午有课。」",
+              exampleGrammar: "常用短语有'good afternoon'（下午好），'in the afternoon'（在下午）。"
+            },
+            {
+              word: "evening",
+              phonetic: "/ˈiːvnɪŋ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "晚上",
+              example: "I do my homework in the evening.",
+              exampleChinese: "「我晚上做作业。」",
+              exampleGrammar: "常用短语有'good evening'（晚上好），'in the evening'（在晚上）。"
+            },
+            {
+              word: "night",
+              phonetic: "/naɪt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "夜晚",
+              example: "We sleep at night.",
+              exampleChinese: "「我们夜晚睡觉。」",
+              exampleGrammar: "常用短语有'good night'（晚安），'at night'（在夜晚）。"
+            },
+            {
+              word: "day",
+              phonetic: "/deɪ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "天；日",
+              example: "There are seven days in a week.",
+              exampleChinese: "「一周有七天。」",
+              exampleGrammar: "'day'的复数形式是'days'，常用短语有'one day'（一天），'all day'（整天）。"
+            },
+            {
+              word: "week",
+              phonetic: "/wiːk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "周；星期",
+              example: "We go to school from Monday to Friday.",
+              exampleChinese: "「我们从周一到周五上学。」",
+              exampleGrammar: "'week'的复数形式是'weeks'，常用短语有'next week'（下周）。"
+            },
+            {
+              word: "month",
+              phonetic: "/mʌnθ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "月",
+              example: "There are twelve months in a year.",
+              exampleChinese: "「一年有十二个月。」",
+              exampleGrammar: "'month'的复数形式是'months'，发音为/mʌnθs/。"
+            },
+            {
+              word: "year",
+              phonetic: "/jɪə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "年",
+              example: "I am eight years old.",
+              exampleChinese: "「我八岁了。」",
+              exampleGrammar: "'year'的复数形式是'years'，表示年龄时常用'years old'。"
+            },
+            {
+              word: "Monday",
+              phonetic: "/ˈmʌndeɪ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "星期一",
+              example: "We have English class on Monday.",
+              exampleChinese: "「我们星期一有英语课。」",
+              exampleGrammar: "表示星期的名词首字母必须大写，前面常用介词'on'。"
+            },
+            {
+              word: "Sunday",
+              phonetic: "/ˈsʌndeɪ/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "星期日",
+              example: "I go to the park on Sunday.",
+              exampleChinese: "「我星期日去公园。」",
+              exampleGrammar: "表示星期的名词首字母必须大写，前面常用介词'on'。"
+            }
+          ]
+        },
+        {
+          unitNumber: 12,
+          theme: "服装 (Clothes)",
+          words: [
+            {
+              word: "clothes",
+              phonetic: "/kləʊðz/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "衣服",
+              example: "I have many beautiful clothes.",
+              exampleChinese: "「我有很多漂亮的衣服。」",
+              exampleGrammar: "'clothes'是复数名词，没有单数形式，不能用a/an修饰。"
+            },
+            {
+              word: "shirt",
+              phonetic: "/ʃɜːt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "衬衫",
+              example: "My father wears a white shirt.",
+              exampleChinese: "「我爸爸穿一件白色衬衫。」",
+              exampleGrammar: "'shirt'通常指男式衬衫，女式衬衫常用'blouse'。"
+            },
+            {
+              word: "T-shirt",
+              phonetic: "/ˈtiː ʃɜːt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "T恤衫",
+              example: "I like this blue T-shirt.",
+              exampleChinese: "「我喜欢这件蓝色T恤衫。」",
+              exampleGrammar: "'T-shirt'是由'T'和'shirt'组成的复合词，复数形式是'T-shirts'。"
+            },
+            {
+              word: "coat",
+              phonetic: "/kəʊt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "外套",
+              example: "It's cold outside. Put on your coat.",
+              exampleChinese: "「外面很冷，穿上你的外套。」",
+              exampleGrammar: "'coat'的复数形式是'coats'，泛指各种外套。"
+            },
+            {
+              word: "sweater",
+              phonetic: "/ˈswetə(r)/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "毛衣",
+              example: "My mother buys me a new sweater.",
+              exampleChinese: "「我妈妈给我买了一件新毛衣。」",
+              exampleGrammar: "'sweater'的复数形式是'sweaters'，可指羊毛衫或针织衫。"
+            },
+            {
+              word: "pants",
+              phonetic: "/pænts/",
+              type: "noun",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "裤子",
+              example: "These pants are too long for me.",
+              exampleChinese: "「这条裤子对我来说太长了。」",
+              exampleGrammar: "'pants'是复数名词，在英国英语中常用'trousers'。"
+            },
+            {
+              word: "skirt",
+              phonetic: "/skɜːt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "裙子",
+              example: "She wears a beautiful skirt.",
+              exampleChinese: "「她穿着一条漂亮的裙子。」",
+              exampleGrammar: "'skirt'的复数形式是'skirts'，指女式裙子。"
+            },
+            {
+              word: "dress",
+              phonetic: "/dres/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "连衣裙",
+              example: "My sister has a pink dress.",
+              exampleChinese: "「我妹妹有一条粉色的连衣裙。」",
+              exampleGrammar: "'dress'的复数形式是'dresses'，也可作动词，表示'穿衣服'。"
+            },
+            {
+              word: "shoe",
+              phonetic: "/ʃuː/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "鞋",
+              example: "I have a new pair of shoes.",
+              exampleChinese: "「我有一双新鞋。」",
+              exampleGrammar: "'shoe'通常用复数形式'shoes'，表示一双鞋用'a pair of shoes'。"
+            },
+            {
+              word: "sock",
+              phonetic: "/sɒk/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "袜子",
+              example: "I wear socks every day.",
+              exampleChinese: "「我每天都穿袜子。」",
+              exampleGrammar: "'sock'通常用复数形式'socks'，表示一双袜子用'a pair of socks'。"
+            },
+            {
+              word: "hat",
+              phonetic: "/hæt/",
+              type: "noun",
+              typeChinese: "名词",
+              definition: "帽子",
+              example: "I wear a hat in summer.",
+              exampleChinese: "「我夏天戴帽子。」",
+              exampleGrammar: "'hat'通常指有檐的帽子，无檐的帽子常用'cap'。"
+            },
+            {
+              word: "wear",
+              phonetic: "/weə(r)/",
+              type: "verb",
+              typeChinese: "动词",
+              definition: "穿；戴",
+              example: "I wear a red coat today.",
+              exampleChinese: "「我今天穿了一件红色外套。」",
+              exampleGrammar: "'wear'的过去式是'wore'，过去分词是'worn'，表示穿着的状态。"
+            }
+          ]
+        }
+             ]
+    };
+    
+    // 全局变量
+    let currentUnitIndex = 0;
+    let currentWordIndex = 0;
+    let userInput = [];
+    let mistakes = JSON.parse(localStorage.getItem('englishMistakes')) || [];
+    
+    // DOM元素
+    const card = document.getElementById('card');
+    const cardContainer = document.getElementById('card-container');
+    const wordElement = document.getElementById('word');
+    const wordBackElement = document.getElementById('word-back');
+    const phoneticElement = document.getElementById('phonetic');
+    const phoneticBackElement = document.getElementById('phonetic-back');
+    const wordTypeElement = document.getElementById('word-type');
+    const wordTypeBackElement = document.getElementById('word-type-back');
+    const definitionFrontElement = document.getElementById('definition-front');
+    const definitionBackElement = document.getElementById('definition-back');
+    const exampleElement = document.getElementById('example');
+    const exampleChineseElement = document.getElementById('example-chinese');
+    const exampleGrammarElement = document.getElementById('example-grammar');
+    const playWordAudioButton = document.getElementById('play-word-audio');
+    const playExampleAudioButton = document.getElementById('play-example-audio');
+    const nextButton = document.getElementById('next-btn');
+    const prevButton = document.getElementById('prev-btn');
+    const unitSelector = document.getElementById('unit-selector');
+    const unitThemeElement = document.getElementById('unit-theme');
+    const wordProgressElement = document.getElementById('word-progress');
+    const learnModeBtn = document.getElementById('learn-mode-btn');
+    const testModeBtn = document.getElementById('test-mode-btn');
+    const learnMode = document.getElementById('learn-mode');
+    const testMode = document.getElementById('test-mode');
+    const testPhoneticElement = document.getElementById('test-phonetic');
+    const playTestAudioButton = document.getElementById('play-test-audio');
+    const letterBoxesElement = document.getElementById('letter-boxes');
+    const letterInputElement = document.getElementById('letter-input');
+    const submitTestButton = document.getElementById('submit-test');
+    const skipTestButton = document.getElementById('skip-test');
+    const testResultElement = document.getElementById('test-result');
+    const resultMessageElement = document.getElementById('result-message');
+    const correctWordElement = document.getElementById('correct-word');
+    const nextTestButton = document.getElementById('next-test');
+    const mistakesBtn = document.getElementById('mistakes-btn');
+    const mistakesCountElement = document.getElementById('mistakes-count');
+    const mistakesModal = document.getElementById('mistakes-modal');
+    const closeMistakesButton = document.getElementById('close-mistakes');
+    const mistakesListElement = document.getElementById('mistakes-list');
+    const clearMistakesButton = document.getElementById('clear-mistakes');
+    
+    // 初始化
+    function init() {
+      updateCardDisplay();
+      updateMistakesCount();
+      setupEventListeners();
+    }
+    
+    // 设置事件监听器
+    function setupEventListeners() {
+      // 卡片翻转
+      card.addEventListener('click', () => {
+        cardContainer.classList.toggle('card-flipped');
+      });
+      
+      // 播放单词发音
+      playWordAudioButton.addEventListener('click', (e) => {
+        e.stopPropagation(); // 防止触发卡片翻转
+        playAudio(vocabularyData.units[currentUnitIndex].words[currentWordIndex].word);
+      });
+      
+      // 播放例句发音
+      playExampleAudioButton.addEventListener('click', (e) => {
+        e.stopPropagation(); // 防止触发卡片翻转
+        playAudio(vocabularyData.units[currentUnitIndex].words[currentWordIndex].example);
+      });
+      
+      // 下一个单词
+      nextButton.addEventListener('click', () => {
+        navigateWord(1);
+      });
+      
+      // 上一个单词
+      prevButton.addEventListener('click', () => {
+        navigateWord(-1);
+      });
+      
+      // 单元选择器变化
+      unitSelector.addEventListener('change', () => {
+        currentUnitIndex = parseInt(unitSelector.value) - 1;
+        currentWordIndex = 0;
+        updateCardDisplay();
+        if (testMode.classList.contains('hidden') === false) {
+          setupTestMode();
+        }
+      });
+      
+      // 模式切换
+      learnModeBtn.addEventListener('click', () => {
+        learnMode.classList.remove('hidden');
+        testMode.classList.add('hidden');
+        learnModeBtn.classList.add('bg-accent', 'text-white');
+        learnModeBtn.classList.remove('text-gray-600');
+        testModeBtn.classList.remove('bg-accent', 'text-white');
+        testModeBtn.classList.add('text-gray-600');
+      });
+      
+      testModeBtn.addEventListener('click', () => {
+        testMode.classList.remove('hidden');
+        learnMode.classList.add('hidden');
+        testModeBtn.classList.add('bg-accent', 'text-white');
+        testModeBtn.classList.remove('text-gray-600');
+        learnModeBtn.classList.remove('bg-accent', 'text-white');
+        learnModeBtn.classList.add('text-gray-600');
+        setupTestMode();
+      });
+      
+      // 默写模式 - 播放发音
+      playTestAudioButton.addEventListener('click', () => {
+        playAudio(vocabularyData.units[currentUnitIndex].words[currentWordIndex].word);
+      });
+      
+      // 默写模式 - 提交答案
+      submitTestButton.addEventListener('click', checkAnswer);
+      
+      // 默写模式 - 跳过
+      skipTestButton.addEventListener('click', () => {
+        addToMistakes();
+        showTestResult(false);
+      });
+      
+      // 默写模式 - 下一个
+      nextTestButton.addEventListener('click', () => {
+        navigateWord(1);
+        setupTestMode();
+      });
+      
+      // 字母输入处理
+      letterInputElement.addEventListener('input', handleLetterInput);
+      document.addEventListener('keydown', (e) => {
+        // 只在默写模式下处理键盘输入
+        if (testMode.classList.contains('hidden')) return;
+        
+        // 处理Enter键提交答案
+        if (e.key === 'Enter' && testResultElement.classList.contains('hidden')) {
+          checkAnswer();
+          return;
+        }
+        
+        // 处理字母输入
+        if (/^[a-zA-Z]$/.test(e.key) && testResultElement.classList.contains('hidden')) {
+          e.preventDefault();
+          letterInputElement.value = e.key.toLowerCase();
+          letterInputElement.dispatchEvent(new Event('input'));
+        }
+        
+        // 处理退格键
+        if (e.key === 'Backspace' && testResultElement.classList.contains('hidden')) {
+          e.preventDefault();
+          if (userInput.length > 0) {
+            userInput.pop();
+            updateLetterBoxes();
+          }
+        }
+      });
+      
+      // 错题本按钮
+      mistakesBtn.addEventListener('click', () => {
+        showMistakesModal();
+      });
+      
+      // 关闭错题本
+      closeMistakesButton.addEventListener('click', () => {
+        mistakesModal.classList.add('hidden');
+      });
+      
+      // 清空错题
+      clearMistakesButton.addEventListener('click', () => {
+        if (confirm('确定要清空所有错题吗？')) {
+          mistakes = [];
+          localStorage.setItem('englishMistakes', JSON.stringify(mistakes));
+          updateMistakesCount();
+          renderMistakesList();
+        }
+      });
+      
+      // 点击模态框外部关闭
+      mistakesModal.addEventListener('click', (e) => {
+        if (e.target === mistakesModal) {
+          mistakesModal.classList.add('hidden');
+        }
+      });
+    }
+    
+    // 更新卡片显示
+    function updateCardDisplay() {
+      const currentUnit = vocabularyData.units[currentUnitIndex];
+      const currentWord = currentUnit.words[currentWordIndex];
+      
+      // 更新单元主题
+      unitThemeElement.textContent = `${currentUnit.unitNumber}. ${currentUnit.theme}`;
+      
+      // 更新进度
+      wordProgressElement.textContent = `单词 ${currentWordIndex + 1}/${currentUnit.words.length}`;
+      
+      // 更新卡片内容
+      wordElement.textContent = currentWord.word;
+      wordBackElement.textContent = currentWord.word;
+      phoneticElement.textContent = currentWord.phonetic;
+      phoneticBackElement.textContent = currentWord.phonetic;
+      wordTypeElement.textContent = currentWord.type;
+      wordTypeBackElement.textContent = `${currentWord.type} | ${currentWord.typeChinese}`;
+      definitionFrontElement.textContent = currentWord.definition;
+      definitionBackElement.textContent = currentWord.definition;
+      exampleElement.textContent = `"${currentWord.example}"`;
+      exampleChineseElement.textContent = currentWord.exampleChinese;
+      exampleGrammarElement.textContent = currentWord.exampleGrammar;
+      
+      // 重置卡片状态
+      cardContainer.classList.remove('card-flipped');
+      
+      // 更新按钮状态
+      prevButton.disabled = currentWordIndex === 0;
+      nextButton.disabled = currentWordIndex === currentUnit.words.length - 1;
+    }
+    
+    // 导航到上一个/下一个单词
+    function navigateWord(direction) {
+      const currentUnit = vocabularyData.units[currentUnitIndex];
+      currentWordIndex = (currentWordIndex + direction + currentUnit.words.length) % currentUnit.words.length;
+      updateCardDisplay();
+    }
+    
+    // 播放音频
+    function playAudio(text) {
+      // 检查浏览器是否支持语音合成API
+      if ('speechSynthesis' in window) {
+        // 停止任何正在播放的语音
+        window.speechSynthesis.cancel();
+        
+        // 创建语音合成实例
+        const utterance = new SpeechSynthesisUtterance(text);
+        
+        // 设置为英语发音
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9; // 稍微放慢速度，适合学习
+        
+        // 开始播放
+        window.speechSynthesis.speak(utterance);
+        
+        // 添加播放动画
+        const buttons = [playWordAudioButton, playExampleAudioButton, playTestAudioButton];
+        buttons.forEach(btn => {
+          btn.classList.add('animate-pulse');
+        });
+        
+        // 播放结束后移除动画
+        utterance.onend = () => {
+          buttons.forEach(btn => {
+            btn.classList.remove('animate-pulse');
+          });
+        };
+        
+        // 播放错误时移除动画
+        utterance.onerror = () => {
+          buttons.forEach(btn => {
+            btn.classList.remove('animate-pulse');
+          });
+        };
+      }
+    }
+    
+    // 设置默写模式
+    function setupTestMode() {
+      const currentWord = vocabularyData.units[currentUnitIndex].words[currentWordIndex];
+      
+      // 更新音标显示
+      testPhoneticElement.textContent = currentWord.phonetic;
+      
+      // 重置用户输入
+      userInput = [];
+      
+      // 创建字母框
+      createLetterBoxes(currentWord.word);
+      
+      // 隐藏结果，显示输入区域
+      testResultElement.classList.add('hidden');
+      letterBoxesElement.classList.remove('hidden');
+      submitTestButton.classList.remove('hidden');
+      skipTestButton.classList.remove('hidden');
+      
+      // 聚焦到输入框
+      letterInputElement.focus();
+    }
+    
+    // 创建字母框
+    function createLetterBoxes(word) {
+      letterBoxesElement.innerHTML = '';
+      
+      // 为每个字母创建一个框
+      for (let i = 0; i < word.length; i++) {
+        const box = document.createElement('div');
+        box.className = 'letter-box';
+        letterBoxesElement.appendChild(box);
+      }
+    }
+    
+    // 处理字母输入
+    function handleLetterInput() {
+      const currentWord = vocabularyData.units[currentUnitIndex].words[currentWordIndex].word;
+      const letter = letterInputElement.value.toLowerCase();
+      
+      if (letter && userInput.length < currentWord.length) {
+        userInput.push(letter);
+        updateLetterBoxes();
+      }
+      
+      // 清空输入框，准备下一个输入
+      letterInputElement.value = '';
+      
+      // 自动提交（当输入完成时）
+      if (userInput.length === currentWord.length) {
+        setTimeout(checkAnswer, 300);
+      }
+    }
+    
+    // 更新字母框显示
+    function updateLetterBoxes() {
+      const boxes = letterBoxesElement.querySelectorAll('.letter-box');
+      
+      boxes.forEach((box, index) => {
+        box.textContent = userInput[index] || '';
+      });
+    }
+    
+    // 检查答案
+    function checkAnswer() {
+      const currentWord = vocabularyData.units[currentUnitIndex].words[currentWordIndex].word;
+      const userAnswer = userInput.join('');
+      const isCorrect = userAnswer === currentWord.toLowerCase();
+      
+      if (!isCorrect) {
+        addToMistakes();
+      }
+      
+      showTestResult(isCorrect);
+    }
+    
+    // 显示测试结果
+    function showTestResult(isCorrect) {
+      const currentWord = vocabularyData.units[currentUnitIndex].words[currentWordIndex];
+      
+      // 隐藏输入区域，显示结果
+      letterBoxesElement.classList.add('hidden');
+      submitTestButton.classList.add('hidden');
+      skipTestButton.classList.add('hidden');
+      testResultElement.classList.remove('hidden');
+      
+      // 更新结果信息
+      if (isCorrect) {
+        resultMessageElement.textContent = '恭喜你，答对了！';
+        resultMessageElement.className = 'text-lg font-medium text-success';
+      } else {
+        resultMessageElement.textContent = '答错了，继续努力！';
+        resultMessageElement.className = 'text-lg font-medium text-error';
+      }
+      
+      correctWordElement.textContent = `正确答案：${currentWord.word} ${currentWord.phonetic} ${currentWord.definition}`;
+    }
+    
+    // 添加到错题本
+    function addToMistakes() {
+      const currentWord = vocabularyData.units[currentUnitIndex].words[currentWordIndex];
+      const unitNumber = vocabularyData.units[currentUnitIndex].unitNumber;
+      
+      // 检查是否已经在错题本中
+      const isAlreadyInMistakes = mistakes.some(mistake => 
+        mistake.word === currentWord.word && mistake.unit === unitNumber
+      );
+      
+      if (!isAlreadyInMistakes) {
+        mistakes.push({
+          unit: unitNumber,
+          ...currentWord,
+          date: new Date().toISOString()
+        });
+        
+        // 保存到localStorage
+        localStorage.setItem('englishMistakes', JSON.stringify(mistakes));
+        
+        // 更新错题计数
+        updateMistakesCount();
+      }
+    }
+    
+    // 更新错题计数
+    function updateMistakesCount() {
+      mistakesCountElement.textContent = mistakes.length;
+    }
+    
+    // 显示错题本模态框
+    function showMistakesModal() {
+      renderMistakesList();
+      mistakesModal.classList.remove('hidden');
+    }
+    
+    // 渲染错题列表
+    function renderMistakesList() {
+      if (mistakes.length === 0) {
+        mistakesListElement.innerHTML = `
+          <div class="text-center text-gray-500 py-10">
+            <i class="fa fa-check-circle text-4xl text-green-400 mb-3"></i>
+            <p>太棒了！还没有错题哦</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // 按单元分组错题
+      const mistakesByUnit = {};
+      mistakes.forEach(mistake => {
+        if (!mistakesByUnit[mistake.unit]) {
+          mistakesByUnit[mistake.unit] = [];
+        }
+        mistakesByUnit[mistake.unit].push(mistake);
+      });
+      
+      // 生成HTML
+      let html = '';
+      
+      // 遍历每个单元
+      Object.keys(mistakesByUnit).forEach(unit => {
+        html += `
+          <div class="mb-6">
+            <h4 class="font-semibold text-gray-800 border-b pb-1 mb-3">第${unit}单元</h4>
+            <ul class="space-y-3">
+        `;
+        
+        // 遍历该单元的错题
+        mistakesByUnit[unit].forEach((mistake, index) => {
+          html += `
+            <li class="flex items-start p-3 bg-neutral rounded-lg">
+              <div class="flex-grow">
+                <div class="flex items-center">
+                  <span class="font-medium mr-2">${mistake.word}</span>
+                  <span class="text-accent text-sm">${mistake.phonetic}</span>
+                  <button class="ml-2 text-accent hover:text-accent/80" onclick="playAudio('${mistake.word}')">
+                    <i class="fa fa-volume-up"></i>
+                  </button>
+                </div>
+                <p class="text-gray-600 text-sm mt-1">${mistake.definition}</p>
+              </div>
+              <button class="text-gray-400 hover:text-error transition-colors" 
+                      onclick="removeMistake('${mistake.word}', ${unit}, ${index})">
+                <i class="fa fa-times"></i>
+              </button>
+            </li>
+          `;
+        });
+        
+        html += `
+            </ul>
+          </div>
+        `;
+      });
+      
+      mistakesListElement.innerHTML = html;
+    }
+    
+    // 移除错题
+    function removeMistake(word, unit, indexInUnit) {
+      mistakes = mistakes.filter(mistake => !(mistake.word === word && mistake.unit === unit));
+      localStorage.setItem('englishMistakes', JSON.stringify(mistakes));
+      updateMistakesCount();
+      renderMistakesList();
+    }
+    
+    // 全局函数，供错题本中的播放按钮使用
+    window.playAudio = playAudio;
+    window.removeMistake = removeMistake;
+    
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
